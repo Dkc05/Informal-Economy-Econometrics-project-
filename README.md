@@ -1,2 +1,170 @@
 # Informal-Economy-Econometrics-project-
 Cross-country econometric analysis of the global informal economy (MIMIC, N = 131) using OLS in R—with diagnostics, block best-subset selection, influence checks, and full report.
+# Determinants of the Global Informal Economy (MIMIC)
+
+[[https://colab.research.google.com/assets/colab-badge.svg]](https://colab.research.google.com/drive/1k95fh874KkIz1DKdPI0CiXsf0yqtEyMA?ouid=108446241967265056330)
+[https://img.shields.io/badge/Language-R-276DC3?logo=r&logoColor=white]
+[https://img.shields.io/badge/Sample-131%20Countries-2A9D8F]
+[https://img.shields.io/badge/Model-10--Variable%20OLS-1B4965]
+
+A cross-sectional econometric study examining institutional, macroeconomic, financial, labor-market, and regional correlates of the informal economy (`MIMIC`, % of official GDP) across **131 countries**.
+
+Prepared as part of **Basic Econometrics** coursework for the **M.A. in Economics** program at the **Indian Institute of Foreign Trade (IIFT), Kolkata**, under the guidance of **Prof. Nachiketa Chattopadhyay**.
+
+---
+
+## 1. Data Overview
+
+The compiled file `data/optimized_econometric_data.csv` is a complete-case cross-section of **N = 131 sovereign economies** with zero missing observations. Pre-merge source counts and excluded-country tallies were not retained in the compiled file, so all findings apply strictly to this 131-economy sample.
+
+### Data Sources & Variable Definitions
+
+| Variable | Role | Definition | Unit | Source |
+| --- | --- | --- | --- | --- |
+| `MIMIC` | Dependent (`Y`) | Informal economy output (raw column `MIMC`) | % of official GDP | World Bank Informal Economy Database |
+| `Internet` | Continuous (`X₁₁`, baseline only) | Individuals using the Internet | % of population | World Bank WDI |
+| `Credit` | Continuous (`X₁`) | Domestic credit to private sector | % of official GDP | World Bank WDI |
+| `Trade` | Continuous (`X₂`) | Trade openness (exports + imports) | % of official GDP | World Bank WDI |
+| `Regulatory` | Continuous (`X₃`) | Regulatory Quality index percentile rank | Scale 0–100 | World Bank WGI |
+| `GDP_PP` | Continuous (`X₄`) | Log GDP per capita (PPP, constant 2017 $; raw `GDP PP`) | Natural log units | World Bank WDI |
+| `Unemp` | Continuous (`X₅`) | Total unemployment rate (ILO modeled) | % of labor force | World Bank WDI / ILO |
+| `Region_ECA` | Dummy (`X₆`) | Europe & Central Asia (`n = 44`) | Binary `{0, 1}` | World Bank Classification |
+| `Region_LAC` | Dummy (`X₇`) | Latin America & Caribbean (`n = 19`) | Binary `{0, 1}` | World Bank Classification |
+| `Region_MENA` | Dummy (`X₈`) | Middle East & North Africa (`n = 11`) | Binary `{0, 1}` | World Bank Classification |
+| `Region_SA` | Dummy (`X₉`) | South Asia (`n = 6`) | Binary `{0, 1}` | World Bank Classification |
+| `Region_SSA` | Dummy (`X₁₀`) | Sub-Saharan Africa (`n = 34`) | Binary `{0, 1}` | World Bank Classification |
+
+*Omitted regional reference group: East Asia & Pacific + North America (`EAP/NA`, `n = 17`).*
+
+### Descriptive Statistics (Continuous Variables, N = 131)
+
+| Variable | Mean | Std Dev | Median | Skewness | Kurtosis* |
+| --- | --- | --- | --- | --- | --- |
+| `MIMIC` | 32.505 | 12.586 | 32.730 | 0.158 | 2.650 |
+| `Internet` | 65.105 | 26.873 | 72.238 | -0.693 | 2.195 |
+| `Credit` | 61.638 | 47.077 | 51.303 | 1.003 | 3.360 |
+| `Trade` | 80.881 | 53.867 | 68.700 | 2.622 | 12.631 |
+| `Regulatory` | 57.695 | 15.737 | 55.348 | 0.262 | 2.289 |
+| `GDP_PP` | 9.570 | 1.142 | 9.635 | -0.305 | 2.104 |
+| `Unemp` | 7.743 | 5.677 | 5.945 | 1.665 | 6.425 |
+
+*\*Raw kurtosis reported (normal distribution = 3).*
+
+- **Univariate IQR Outliers (1.5 × IQR rule):** Domestic Credit (2: United States, Japan), Trade Openness (5: Luxembourg, Singapore, Ireland, Malta, UAE), and Unemployment (9: led by Eswatini and South Africa). `MIMIC`, `Internet`, `Regulatory`, and `GDP_PP` show zero IQR outliers. All 131 sovereign economies are retained in the primary sample.
+
+---
+
+## 2. Econometric Methods Used
+
+1. **Baseline & Final Model Specification (OLS)**
+   - **Initial 11-Variable Baseline:** Regressed `MIMIC` on all six continuous predictors (including `Internet`) and the five regional dummies (`R² = 0.5769`, `Adj. R² = 0.5378`, `F(11, 119) = 14.749`, `p < 0.0001`).
+   - **Remedial Variable Exclusion:** Because `Internet` shares a high correlation with `GDP_PP` (`r = 0.928`), pushing `GDP_PP`'s VIF to `10.974`, and adds negligible conditional power (`b = +0.0006`, nested `F(1, 119) = 0.00005`, `p = 0.9944`), it was dropped to form the **Final 10-Variable OLS Model**:
+     ```text
+     MIMICᵢ = β₀ + β₁(Creditᵢ) + β₂(Tradeᵢ) + β₃(Regulatoryᵢ) + β₄(GDP_PPᵢ) + β₅(Unempᵢ)
+            + β₆(Region_ECAᵢ) + β₇(Region_LACᵢ) + β₈(Region_MENAᵢ) + β₉(Region_SAᵢ)
+            + β₁₀(Region_SSAᵢ) + εᵢ
+     ```
+2. **Model Selection:** Exhaustive block best-subset selection across all `2⁷ - 1 = 127` combinations (keeping the five regional dummies as one structural block), evaluated using Mallows' `Cp` (against the 11-variable baseline `σ²`), Adjusted `R²`, `AIC`, `BIC`, and leave-one-out `PRESS`. The 10-variable model stays primary to preserve theory-specified regressors and avoid post-selection inference bias; the 7-variable subset (`Regulatory + GDP_PP + REGIONS`) is reported alongside for parsimony.
+3. **Classical Assumption Diagnostics:**
+   - **Linearity:** Component + Residual plots with LOESS smoothers and **Ramsey RESET** test (powers 2 & 3).
+   - **Heteroscedasticity:** Single-panel Studentized Residuals vs. Fitted Values plot plus Classical Breusch–Pagan, **Koenker (Studentized BP)**, **Breusch–Pagan F-test**, **White's test**, and **Goldfeld–Quandt** (ordered by `GDP_PP`).
+   - **Normality:** Normal Q-Q plot, residual density curve, Shapiro–Wilk, Jarque–Bera, D'Agostino `K²`, Anderson–Darling, and a **Box–Cox** transformation check on `MIMIC`.
+4. **Influence Diagnostics & Sensitivity Checks:** Hat leverage (`2(k+1)/N = 0.168`), external studentized residuals (`|rᵢ| > 2`), Cook's `D` (`> 4/N = 0.0305`), `DFFITS`, `DFBETAS`, and `COVRATIO`. Rather than dropping valid countries from the primary sample, results are checked across three sensitivity refits: **Without Georgia (`n = 130`)**, **Without 10 Cook's-D countries (`n = 121`)**, and a **`sqrt(MIMIC)` transformation refit (`N = 131`)**.
+5. **Hypothesis Testing & Inference:** Two-sided `t`-tests (`H₀: βⱼ = 0` vs. `H₁: βⱼ ≠ 0`, `α = 0.05`) paired with theoretical sign expectations, exact 95% OLS confidence intervals, overall ANOVA, nested `F`-tests, and a regional block joint `F`-test. Large-sample inference draws on the Central Limit Theorem (`N = 131`, `df = 120`).
+6. **Multicollinearity Screening:** Pre- vs. post-remedial `VIF` and intercept-augmented `IVIF` checks.
+7. **Discrete-Choice Robustness Check:** Secondary Multinomial Logit (`nnet::multinom`) on empirical tertiles of `MIMIC` (Low ≤ 28.70%, Medium 28.70–37.65%, High > 37.65%; standardized predictors).
+
+---
+
+## 3. Short Report: Results & Interpretation
+
+### Final 10-Variable OLS Estimates (`N = 131`)
+
+**Model Fit:** `R² = 0.5769` | `Adjusted R² = 0.5416` | `RSE = 8.5214` | `F(10, 120) = 16.361 (p < 0.0001)` | `AIC = 945.63` | `BIC = 980.13` | `PRESS = 10,386.96 (Pred. R² = 0.4956)`
+
+| Regressor | Coeff (`b`) | OLS SE | `p`-value | 95% CI |
+| --- | --- | --- | --- | --- |
+| Intercept (`β₀`) | +79.9711 | 12.3147 | < 0.0001 | `[+55.589, +104.353]` |
+| `Credit` (`β₁`) | -0.0238 | 0.0268 | 0.3770 | `[-0.077, +0.029]` |
+| `Trade` (`β₂`) | -0.0032 | 0.0166 | 0.8462 | `[-0.036, +0.030]` |
+| `Regulatory` (`β₃`) | **-0.3290** | **0.1049** | **0.0022** | **`[-0.537, -0.121]`** |
+| `GDP_PP` (`β₄`) | -3.2227 | 1.6379 | 0.0514 | `[-6.466, +0.020]` |
+| `Unemp` (`β₅`) | +0.1126 | 0.1431 | 0.4330 | `[-0.171, +0.396]` |
+| `Region_ECA` (`β₆`) | +4.8281 | 2.9263 | 0.1016 | `[-0.966, +10.622]` |
+| `Region_LAC` (`β₇`) | **+10.4215** | **3.3390** | **0.0023** | **`[+3.811, +17.032]`** |
+| `Region_MENA` (`β₈`) | +0.5663 | 3.6753 | 0.8778 | `[-6.711, +7.843]` |
+| `Region_SA` (`β₉`) | -4.4274 | 4.3613 | 0.3121 | `[-13.063, +4.208]` |
+| `Region_SSA` (`β₁₀`) | +0.8860 | 3.5732 | 0.8046 | `[-6.189, +7.961]` |
+
+### Core Findings
+
+- **Regulatory Quality is the most consistent correlate:** A 10-point increase in Regulatory Quality percentile rank is associated with roughly `3.29` percentage points lower informality (`p = 0.0022`). It remains negative and statistically significant across the 7-variable selected subset (`b = -0.3821`, `p = 0.0001`), the No-Georgia refit (`-0.3803`, `p = 0.0002`), the No-Cook's-D refit (`-0.4272`, `p < 0.0001`), the `sqrt(MIMIC)` check (`p = 0.0021`), and Multinomial Logit (Medium vs. Low `p = 0.021`; High vs. Low `p = 0.012`).
+- **Regional effects are jointly significant:** Testing `H₀: β₆ = β₇ = β₈ = β₉ = β₁₀ = 0` yields `F(5, 120) = 4.439` (`p = 0.0010`). Relative to the mixed `EAP/NA` baseline, Latin America & the Caribbean averages `+10.42 pp` higher informality (`p = 0.0023`), narrowing to `+7.35 pp` (`p = 0.0105`) when the 10 Cook's-D countries are excluded.
+- **Income shows borderline evidence:** `GDP_PP` narrowly misses 5% significance (`b = -3.2227`, `p = 0.0514`, 95% CI `[-6.466, +0.020]`). Because `Regulatory` and `GDP_PP` correlate strongly (`r = 0.831`), their separate partial associations cannot be cleanly isolated.
+- **Credit, Trade, and Unemployment are insignificant:** Jointly testing `H₀: β₁ = β₂ = β₅ = 0` gives `F(3, 120) = 0.404` (`p = 0.750`).
+
+### Diagnostic Verification Across Specifications
+
+| Specification | `n` | `R²` | RESET `p` | Koenker `p` | White `p` | SW `p` | JB (`p`) | Max VIF |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1. Initial 11-Var Baseline | 131 | 0.5769 | 0.677 | 0.339 | 0.364 | 0.0003 | 34.72 (`<0.0001`) | 10.97 |
+| 2. Final 10-Var (No `Internet`) | 131 | 0.5769 | 0.686 | 0.266 | 0.364 | 0.0003 | 34.70 (`<0.0001`) | 6.27 |
+| 3. Selected Block Model (`k = 7`) | 131 | 0.5726 | 0.649 | 0.141 | 0.426 | 0.0004 | 33.10 (`<0.0001`) | 5.70 |
+| 4. No-Georgia Refit | 130 | 0.6149 | 0.731 | **0.001** | 0.216 | 0.0389 | 8.34 (`0.0155`) | 6.27 |
+| 5. No-Cook's-D Refit | 121 | 0.7129 | 0.734 | 0.063 | 0.204 | 0.4648 | 1.78 (`0.4108`) | 6.68 |
+
+- **Normality:** Rejected on the full sample due to a heavy positive right tail led by Georgia (actual `61.79%` vs. fitted `29.33%`, external studentized residual `+4.179`), Panama (`+2.972`), and Thailand (`+2.936`). Removing Georgia drops Jarque–Bera from `34.70` to `8.34`, while Koenker falls to `p = 0.001`—showing that homoscedasticity depends on sample composition.
+- **Box–Cox Check:** Optimal `λ* = 0.481` (95% CI `[0.186, 0.787]`) rejects `λ = 1` (`p = 0.0011`) and `λ = 0` (`p = 0.0013`). `MIMIC` is kept in raw percentage points for interpretability, supported by a `sqrt(MIMIC)` robustness refit (`R² = 0.6114`, `Regulatory p = 0.0021`, `Region_LAC p = 0.0036`).
+
+### Limitations & Conclusion
+
+- **Limitations:** Cross-sectional design (associations only, not causality), potential reverse causality, omitted fiscal/institutional variables, possible mechanical overlap if regulatory indicators enter the underlying MIMIC construction, small regional cells (`SA n = 6`, `MENA n = 11`), spatial spillovers, and inability to identify `Internet`'s separate effect alongside `GDP_PP`.
+- **Conclusion:** Regulatory Quality emerges as the most consistently significant correlate of lower informality across the estimated specifications, alongside significant regional variation led by Latin America & the Caribbean. Because Regulatory Quality and log GDP per capita move closely together (`r = 0.831`), their separate associations cannot be cleanly isolated; the evidence is best read as linking lower informality to stronger regulatory governance in tandem with overall income levels rather than identifying a single independent policy lever.
+
+---
+
+## 4. Repository Structure & Reproduction
+
+```text
+global-informal-economy-econometrics/
+├── README.md
+├── code/
+│   └── Informal_Economy_Econometrics_R_Final.ipynb
+├── data/
+│   └── optimized_econometric_data.csv
+├── report/
+│   └── Global_Informal_Economy_Report.pdf
+└── figures/
+    ├── fig1_distributions.png
+    ├── fig2_regional_boxplots.png
+    ├── fig3_scatter_loess.png
+    ├── fig4_corr_heatmap_predictors.png
+    ├── fig5_cr_10var.png
+    ├── fig6_residuals_fitted.png
+    ├── fig7_normality_10var.png
+    ├── fig8_mallows_cp.png
+    └── fig9_influence_10var.png
+```
+
+### Run in Google Colab
+1. Click the **Open in Colab** badge at the top of this page.
+2. Switch runtime to **R** (`Runtime → Change runtime type → R`).
+3. Upload `data/optimized_econometric_data.csv` to the Colab files panel.
+4. Click `Runtime → Run all`.
+
+### R Packages Used
+```r
+install.packages(c(
+  "tidyverse", "moments", "car", "lmtest", "nortest",
+  "tseries", "olsrr", "corrplot", "ggrepel", "patchwork",
+  "knitr", "nnet", "MASS"
+))
+```
+
+---
+
+## Author
+
+**Dushyant Kumar Choudhary**  
+M.A. Economics, Indian Institute of Foreign Trade (IIFT), Kolkata  
+Guided by **Prof. Nachiketa Chattopadhyay** (Basic Econometrics)
