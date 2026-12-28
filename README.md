@@ -45,10 +45,10 @@ The compiled file `data/data_20_Dushyant Kumar Choudhary.csv` is a complete-case
 
 * **Univariate IQR Outliers (1.5 × IQR rule):** Domestic Credit (2: United States, Japan), Trade Openness (5: Luxembourg, Singapore, Ireland, Malta, UAE), and Unemployment (9: led by Eswatini and South Africa). `MIMIC`, `Internet`, `Regulatory`, and `GDP_PP` show zero IQR outliers. All 131 sovereign economies are retained in the primary sample.
 
-[figures/fig1_distributions.png]
+<img width="2675" height="1340" alt="fig1_distributions" src="https://github.com/user-attachments/assets/1f1a0dd1-f2dc-4540-9255-5d51d0d6a07f" />
 *Figure 1: Distributions of `MIMIC` and continuous predictors (N = 131).*
 
-[figures/fig2_regional_boxplots.png]
+<img width="1775" height="962" alt="fig2_regional_boxplots" src="https://github.com/user-attachments/assets/86946ff6-9800-4564-8e49-697645587a16" />
 *Figure 2: Distribution of informal economy output (`MIMIC`, % of GDP) across World Bank regions.*
 
 ## 2. Econometric Methods Used
@@ -65,10 +65,10 @@ The compiled file `data/data_20_Dushyant Kumar Choudhary.csv` is a complete-case
             + β₁₀(Region_SSAᵢ) + εᵢ
      ```
 
-[figures/fig3_scatter_loess.png]
+<img width="2495" height="1430" alt="fig3_scatter_loess" src="https://github.com/user-attachments/assets/e35cbf84-3ae0-432c-9254-dd359fd7c31d" />
 *Figure 3: Bivariate scatter plots with LOESS smoothers against `MIMIC`.*
 
-[figures/fig4_corr_heatmap_predictors.png]
+<img width="1436" height="1216" alt="fig4_corr_heatmap_predictors" src="https://github.com/user-attachments/assets/8ccbccec-2ad2-4cbc-b103-0691ae28548f" />
 *Figure 4: Pearson correlation heatmap across predictors only (highlighting `GDP_PP`–`Internet`, r = 0.928, and `Regulatory`–`GDP_PP`, r = 0.831).*
 
 2. **Model Selection:** Exhaustive block best-subset selection across all `2⁷ - 1 = 127` combinations (keeping the five regional dummies as one structural block), evaluated using Mallows' `Cp` (against the 11-variable baseline `σ²`), Adjusted `R²`, `AIC`, `BIC`, and leave-one-out `PRESS`. The 10-variable model stays primary to preserve theory-specified regressors and avoid post-selection inference bias; the 7-variable subset (`Regulatory + GDP_PP + REGIONS`) is reported alongside for parsimony.
@@ -119,7 +119,7 @@ The compiled file `data/data_20_Dushyant Kumar Choudhary.csv` is a complete-case
 
 * **Credit, Trade, and Unemployment are insignificant:** Jointly testing `H₀: β₁ = β₂ = β₅ = 0` gives `F(3, 120) = 0.404` (`p = 0.750`).
 
-[figures/fig8_mallows_cp.png]
+<img width="1595" height="874" alt="fig8_mallows_cp" src="https://github.com/user-attachments/assets/9ef2566c-5468-40e8-b037-1c0b0f3ba6c2" />
 *Figure 8: Exhaustive block best-subset selection — Mallows' Cp plot.*
 
 ### Diagnostic Verification Across Specifications
@@ -136,16 +136,16 @@ The compiled file `data/data_20_Dushyant Kumar Choudhary.csv` is a complete-case
 
 * **Box–Cox Check:** Optimal `λ* = 0.481` (95% CI `[0.186, 0.787]`) rejects `λ = 1` (`p = 0.0011`) and `λ = 0` (`p = 0.0013`). `MIMIC` is kept in raw percentage points for interpretability, supported by a `sqrt(MIMIC)` robustness refit (`R² = 0.6114`, `Regulatory p = 0.0021`, `Region_LAC p = 0.0036`).
 
-[figures/fig5_cr_10var.png]
+<img width="2620" height="1633" alt="fig5_cr_10var" src="https://github.com/user-attachments/assets/14dfae9b-1162-4deb-82a8-f5c0006ca366" />
 *Figure 5: Component + Residual (partial residual) plots for the final 10-variable OLS model.*
 
-[figures/fig6_residuals_fitted.png]
+<img width="1677" height="1017" alt="fig6_residuals_fitted" src="https://github.com/user-attachments/assets/5a74578d-8f58-40fc-bb70-502f3d116cd4" />
 *Figure 6: Single-panel Studentized Residuals vs. Fitted Values plot.*
 
-[figures/fig7_normality_10var.png]
+<img width="2579" height="1060" alt="fig7_normality_10var" src="https://github.com/user-attachments/assets/9c4fd079-f73d-4cee-b07c-7fa0f22c4ff1" />
 *Figure 7: Normal Q-Q plot and residual density curve for the final 10-variable OLS model.*
 
-[figures/fig9_influence_10var.png]
+<img width="2616" height="1712" alt="fig9_influence_10var" src="https://github.com/user-attachments/assets/e66afef1-0658-4706-8f38-902d6b1b6e68" />
 *Figure 9: Four-panel influence diagnostics (leverage, studentized residuals, Cook's D, and DFFITS).*
 
 ### Limitations & Conclusion
